@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assistente de Reels Virais</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-color: #6366f1;
+            --accent-hover: #4f46e5;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background-color: #090d16;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #1e293b;
+        }
+
+        .logo {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--accent-color);
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            padding: 12px 15px;
+            text-align: left;
+            font-size: 0.95rem;
+            cursor: pointer;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+        }
+
+        .nav-btn.active, .nav-btn:hover {
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            border-left: 4px solid var(--accent-color);
+        }
+
+        /* Main Content */
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* Voice Panel */
+        .voice-panel {
+            background-color: var(--card-bg);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #334155;
+        }
+
+        .voice-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            background-color: #22c55e;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-indicator.listening {
+            background-color: #ef4444;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.2); opacity: 0.5; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .btn-voice {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s;
+        }
+
+        .btn-voice:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .btn-listen {
+            background-color: #3b82f6;
+        }
+
+        .btn-listen:hover {
+            background-color: #2563eb;
+        }
+
+        /* Content Area */
+        .content {
+            padding: 40px;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .module-section {
+            display: none;
+        }
+
+        .module-section.active {
+            display: block;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            margin-bottom: 30px;
+        }
+
+        /* Form Controls */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--card-bg);
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: var(--text-color);
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+
+        .btn-generate {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+        }
+
+        .btn-generate:hover {
+            background-color: var(--accent-hover);
+        }
+
+        /* Output Box */
+        .output-box {
+            margin-top: 30px;
+            background-color: #0b111e;
+            border: 1px solid #334155;
+            padding: 25px;
+            border-radius: 10px;
+            min-height: 150px;
+            white-space: pre-line;
+            line-height: 1.6;
+        }
+
+        .voice-selector-container {
+            margin-left: 15px;
+        }
+
+        .voice-selector {
+            padding: 5px;
+            font-size: 0.85rem;
+            background-color: #0f172a;
+            color: var(--text-color);
+            border: 1px solid #334155;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar de Navegação -->
+    <div class="sidebar">
+        <div class="logo">
+            <span>🔥</span> Reels Viral AI
+        </div>
+        <button class="nav-btn active" onclick="switchTab('roteiro')">🎯 Gerador de Roteiro</button>
+        <button class="nav-btn" onclick="switchTab('hooks')">⚡ Biblioteca de Hooks</button>
+        <button class="nav-btn" onclick="switchTab('estrategia')">🗺️ Estratégia de Conteúdo</button>
+        <button class="nav-btn" onclick="switchTab('calendario')">📅 Calendário Editorial</button>
+        <button class="nav-btn" onclick="switchTab('perfil')">👤 Otimizador de Perfil</button>
+    </div>
+
+    <!-- Container Principal -->
+    <div class="main-container">
+        
+        <!-- Barra do Assistente de Voz -->
+        <div class="voice-panel">
+            <div class="voice-status">
+                <span id="voice-indicator" class="status-indicator"></span>
+                <span id="assistant-status-text">Assistente de Voz Pronto</span>
+                <div class="voice-selector-container">
+                    <select id="voice-select" class="voice-selector" title="Selecione a voz masculina">
+                        <option value="">Carregando vozes masculinas...</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-voice" onclick="speakStatus()">🔊 Falar</button>
+                <button class="btn-voice btn-listen" id="btn-listen" onclick="toggleListening()">🎤 Ouvir Comando</button>
+            </div>
+        </div>
+
+        <!-- Área de Conteúdo Dinâmico -->
+        <div class="content">
+            
+            <!-- MÓDULO 1: GERADOR DE ROTEIRO -->
+            <div id="roteiro" class="module-section active">
+                <h1>Gerador de Roteiro Viral</h1>
+                <p class="subtitle">Insira as informações básicas para que a inteligência artificial formule o roteiro estruturado com as regras de loop e retenção.</p>
+                
+                <div class="form-group">
+                    <label for="rot-nicho">Nicho de Atuação</label>
+                    <input type="text" id="rot-nicho" placeholder="Ex: Finanças Pessoais, Emagrecimento, Programação">
+                </div>
+                <div class="form-group">
+                    <label for="rot-produto">Produto/Serviço</label>
+                    <input type="text" id="rot-produto" placeholder="Ex: Planilha de Controle Financeiro, Curso Online">
+                </div>
+                <div class="form-group">
+                    <label for="rot-publico">Público-Alvo</label>
+                    <input type="text" id="rot-publico" placeholder="Ex: Jovens CLT de 20 a 30 anos que não conseguem poupar">
+                </div>
+                <div class="form-group">
+                    <label for="rot-hook-tipo">Tipo de Hook (Gancho)</label>
+                    <select id="rot-hook-tipo">
+                        <option value="Curiosidade">Curiosidade (Quebra de padrão)</option>
+                        <option value="Dor">Medo / Dor (Foco no problema)</option>
+                        <option value="Promessa">Promessa Forte (Resultado claro)</option>
+                    </select>
+                </div>
+                <button class="btn-generate" onclick="gerarRoteiro()">Gerar Roteiro com IA</button>
+                
+                <div class="output-box" id="output-roteiro">O resultado gerado pela IA aparecerá aqui...</div>
+            </div>
+
+            <!-- MÓDULO 2: BIBLIOTECA DE HOOKS -->
+            <div id="hooks" class="module-section">
+                <h1>Biblioteca de Ganchos (Hooks)</h1>
+                <p class="subtitle">Selecione uma categoria de ganchos validados para Reels ou peça uma sugestão personalizada.</p>
+                
+                <div class="form-group">
+                    <label for="hook-cat">Categoria de Hook</label>
+                    <select id="hook-cat" onchange="carregarHooksEstaticos()">
+                        <option value="curiosidade">Curiosidade</option>
+                        <option value="dor">Medo/Dor</option>
+                        <option value="promessa">Promessa</option>
+                        <option value="prova">Prova Social</option>
+                        <option value="provocacao">Provocação</option>
+                    </select>
+                </div>
+                
+                <div class="output-box" id="output-hooks-lista">Selecione uma categoria para visualizar ganchos estruturados de 1.5 segundos.</div>
+            </div>
+
+            <!-- MÓDULO 3: ESTRATÉGIA DE CONTEÚDO -->
+            <div id="estrategia" class="module-section">
+                <h1>Estratégia de Conteúdo (Os 5 Pilares)</h1>
+                <p class="subtitle">Definição de distribuição de força de tráfego orgânico e conversão.</p>
+                
+                <div class="output-box">
+                    <strong>Divisão Estratégica Recomendada:</strong>
+                    • 40% Viral (Atração em massa com ganchos amplos)
+                    • 25% Autoridade (Tutoriais, análises técnicas, posicionamento)
+                    • 20% Conexão (Bastidores, valores pessoais, falhas comuns)
+                    • 10% Venda (Oferta direta estruturada com CTA clara)
+                    • 5% Prova Social (Depoimentos de alunos/clientes, prints de resultados)
+                </div>
+
+                <div class="form-group" style="margin-top: 20px;">
+                    <label for="est-nicho">Seu Nicho para Personalização da Estratégia</label>
+                    <input type="text" id="est-nicho" placeholder="Ex: Mentoria de Carreira">
+                </div>
+                <button class="btn-generate" onclick="gerarEstrategia()">Gerar Funil de Conteúdo</button>
+                
+                <div class="output-box" id="output-estrategia">Aguardando geração do plano tático...</div>
+            </div>
+
+            <!-- MÓDULO 4: CALENDÁRIO EDITORIAL -->
+            <div id="calendario" class="module-section">
+                <h1>Calendário Editorial de 4 Semanas</h1>
+                <p class="subtitle">Sequência estratégica planejada: Aquecimento → Oferta → Fechamento.</p>
+                
+                <div class="form-group">
+                    <label for="cal-tema">Tema Central do Mês</label>
+                    <input type="text" id="cal-tema" placeholder="Ex: Lançamento do Método XPTO, Captação de Clientes">
+                </div>
+                <button class="btn-generate" onclick="gerarCalendario()">Estruturar Calendário Editorial</button>
+                
+                <div class="output-box" id="output-calendario">O cronograma detalhado de postagens aparecerá aqui...</div>
+            </div>
+
+            <!-- MÓDULO 5: OTIMIZADOR DE PERFIL -->
+            <div id="perfil" class="module-section">
+                <h1>Otimizador de Perfil</h1>
+                <p class="subtitle">Estratégias estruturais para converter visitantes frios de Reels em seguidores e compradores.</p>
+                
+                <div class="form-group">
+                    <label for="perf-atual">Escreva sua Bio atual (ou o que faz)</label>
+                    <textarea id="perf-atual" rows="3" placeholder="Ex: Ajudo profissionais a transicionarem de carreira. Mentoria aberta. link na bio..."></textarea>
+                </div>
+                <button class="btn-generate" onclick="otimizarPerfil()">Otimizar Perfil</button>
+                
+                <div class="output-box" id="output-perfil">A bio otimizada, estrutura de destaques e sugestão de identidade visual aparecerão aqui...</div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // --- GERENCIAMENTO DE NAVEGAÇÃO ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.module-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+            
+            speak("Você acessou a seção: " + document.getElementById(tabId).querySelector('h1').innerText);
+        }
+
+        // --- SISTEMA DE SINTETIZADOR DE VOZ MÁSCULO (TTS) ---
+        const synth = window.speechSynthesis;
+        let selectedVoice = null;
+
+        function loadVoices() {
+            const voices = synth.getVoices();
+            const voiceSelect = document.getElementById('voice-select');
+            voiceSelect.innerHTML = '';
+
+            // Filtragem inteligente para tentar encontrar vozes masculinas em português
+            // O Web Speech API não categoriza gênero explicitamente de forma padrão em todas as plataformas,
+            // então buscamos por nomes comuns ou padrões conhecidos de voz masculina (ex: Daniel, Francis, Google, Microsoft).
+            let maleVoices = voices.filter(voice => {
+                const name = voice.name.toLowerCase();
+                const lang = voice.lang.toLowerCase();
+                const isPt = lang.includes('pt-br') || lang.includes('pt');
+                
+                // Filtros comuns de vozes nativas masculinas
+                const isMaleName = name.includes('daniel') || name.includes('antonio') || name.includes('francis') || name.includes('julio') || name.includes('guy') || name.includes('male');
+                return isPt && (isMaleName || name.includes('microsoft') || name.includes('google'));
+            });
+
+            // Se não encontrar uma masculina específica, traz todas em português
+            if (maleVoices.length === 0) {
+                maleVoices = voices.filter(voice => voice.lang.toLowerCase().includes('pt'));
+            }
+
+            if (maleVoices.length === 0) {
+                const opt = document.createElement('option');
+                opt.textContent = "Nenhuma voz em português localizada";
+                voiceSelect.appendChild(opt);
+                return;
+            }
+
+            maleVoices.forEach((voice, index) => {
+                const option = document.createElement('option');
+                option.value = voice.name;
+                option.textContent = `${voice.name} (${voice.lang})`;
+                if (index === 0) {
+                    selectedVoice = voice;
+                }
+                voiceSelect.appendChild(option);
+            });
+        }
+
+        if (synth.onvoiceschanged !== undefined) {
+            synth.onvoiceschanged = loadVoices;
+        } else {
+            loadVoices();
+        }
+
+        document.getElementById('voice-select').addEventListener('change', (e) => {
+            const voices = synth.getVoices();
+            selectedVoice = voices.find(v => v.name === e.target.value);
+            speak("Voz selecionada com sucesso.");
+        });
+
+        function speak(text) {
+            if (synth.speaking) {
+                synth.cancel();
+            }
+            if (!text) return;
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'pt-BR';
+            if (selectedVoice) {
+                utterance.voice = selectedVoice;
+            }
+            // Ajuste leve de tom para soar mais encorpado/masculino se a voz permitir
+            utterance.pitch = 0.9; 
+            utterance.rate = 1.0; 
+            synth.speak(utterance);
+        }
+
+        function speakStatus() {
+            speak("Olá! Sou o seu assistente de Reels de Inteligência Artificial. Selecione um dos módulos ao lado para começar a criar seus conteúdos virais.");
+        }
+
+        // --- SISTEMA DE ESCUTA (STT - Speech-to-Text) ---
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition;
+        let isListening = false;
+
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.lang = 'pt-BR';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                isListening = true;
+                document.getElementById('voice-indicator').classList.add('listening');
+                document.getElementById('assistant-status-text').innerText = "Ouvindo você...";
+                document.getElementById('btn-listen').innerText = "🛑 Parar Ouvinte";
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                document.getElementById('voice-indicator').classList.remove('listening');
+                document.getElementById('assistant-status-text').innerText = "Assistente de Voz Pronto";
+                document.getElementById('btn-listen').innerText = "🎤 Ouvir Comando";
+            };
+
+            recognition.onresult = (event) => {
+                const textResult = event.results[0][0].transcript;
+                processVoiceCommand(textResult);
+            };
+
+            recognition.onerror = (e) => {
+                console.error("Erro no reconhecimento: ", e);
+                speak("Desculpe, não consegui entender o áudio. Pode tentar novamente?");
+            };
+        } else {
+            document.getElementById('btn-listen').style.display = 'none';
+            console.log("Reconhecimento de voz não suportado neste navegador.");
+        }
+
+        function toggleListening() {
+            if (!recognition) return;
+            if (isListening) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        }
+
+        // Processa comandos simples falados pelo usuário
+        function processVoiceCommand(command) {
+            const lowerCmd = command.toLowerCase();
+            speak(`Entendi seu comando: "${command}". Processando.`);
+
+            // Preenche dinamicamente campos de acordo com a aba ativa
+            const activeTab = document.querySelector('.module-section.active').id;
+            
+            if (activeTab === 'roteiro') {
+                document.getElementById('rot-nicho').value = command;
+                speak("Defini o nicho com base no que você falou. Clique em gerar roteiro.");
+            } else if (activeTab === 'estrategia') {
+                document.getElementById('est-nicho').value = command;
+                speak("Defini o seu nicho estratégico. Clique em gerar funil.");
+            } else if (activeTab === 'calendario') {
+                document.getElementById('cal-tema').value = command;
+                speak("Configurei o tema central do calendário.");
+            } else if (activeTab === 'perfil') {
+                document.getElementById('perf-atual').value = command;
+                speak("Preenchi sua bio com o comando de voz.");
+            }
+        }
+
+        // --- LOGICAS SIMULADAS DE IA DE CADA MÓDULO ---
+
+        // Módulo 1: Gerador de Roteiro
+        function gerarRoteiro() {
+            const nicho = document.getElementById('rot-nicho').value || "Nicho Geral";
+            const produto = document.getElementById('rot-produto').value || "Produto Genérico";
+            const publico = document.getElementById('rot-publico').value || "Público Alvo";
+            const hookTipo = document.getElementById('rot-hook-tipo').value;
+
+            const roteiro = `🔥 ROTEIRO VIRAL GERADO PARA O NICHO: ${nicho.toUpperCase()}
+
+⏱️ [0:00 - 0:01.5] HOOK VISUAL (Gatilho Biológico): 
+Movimento rápido de aproximação de câmera + texto em caixa alta preta com fundo amarelo neon na tela.
+
+🎙️ [0:01.5 - 0:05] GANCHO DE ABERTURA (Tipo: ${hookTipo}):
+"Você está cometendo ESSE erro com ${produto} e é por isso que seu resultado travou."
+
+🧠 [0:05 - 0:45] DESENVOLVIMENTO (Rápido e dinâmico):
+- Passo 1: O maior erro é focar no que todo mundo faz.
+- Passo 2: O segredo para seu público (${publico}) é mudar a perspectiva.
+- Passo 3: Aplique a técnica dos 3 passos a partir de hoje.
+
+🔄 [0:45 - 0:50] LOOP TRIGGER (Para repetir o vídeo):
+"Mas para isso dar certo, você precisa entender o primeiro segundo que mostrei no início..."
+
+📣 CTA (Chamada para Ação):
+"Quer o passo a passo? Comente 'QUERO' que te envio o guia no direct!"
+
+📝 LEGENDA OTIMIZADA SEO:
+"Se você faz parte de ${publico}, pare de ignorar isso. Veja o roteiro completo no vídeo. #reelsviral #${nicho.replace(/\s+/g, '')} #vendasorganicas"`;
+
+            document.getElementById('output-roteiro').innerText = roteiro;
+            speak("Roteiro viral gerado com base no algoritmo de loop de um segundo e meio.");
+        }
+
+        // Módulo 2: Biblioteca de Hooks Estáticos
+        const hooksDatabase = {
+            curiosidade: [
+                "1. O segredo que os grandes perfis de [Nicho] usam e nunca te contam...",
+                "2. Isso acontece se você misturar [Elemento A] com [Elemento B]...",
+                "3. Eu testei essa técnica secreta por 7 dias e esse foi o resultado...",
+                "4. Pouca gente sabe, mas esse truque simples muda tudo...",
+                "5. Pare de fazer isso se você quiser obter [Resultado] hoje..."
+            ],
+            dor: [
+                "1. Se você continuar fazendo isso, vai perder dinheiro em 2026...",
+                "2. O maior erro que iniciantes cometem ao tentar [Ação]...",
+                "3. Dói ver tantas pessoas falhando por causa deste pequeno detalhe...",
+                "4. Seu perfil está morrendo se você ignora esta métrica básica...",
+                "5. Por que sua concorrência está vendendo e você continua travado..."
+            ],
+            promessa: [
+                "1. Como alcançar [Meta desejada] em apenas 15 dias sem precisar de [Obstáculo]...",
+                "2. Este único método vai colocar R$1.000 no seu bolso essa semana...",
+                "3. O passo a passo definitivo para dominar [Habilidade] partindo do zero...",
+                "4. Economize 5 horas de trabalho diárias usando essa nova ferramenta de IA...",
+                "5. A forma mais rápida e validada para conseguir clientes sem investir em anúncios..."
+            ],
+            prova: [
+                "1. Como meu aluno saiu do absoluto zero ao faturamento de 5 dígitos em 30 dias...",
+                "2. Olhe o print desse resultado. Eu fiz isso aplicando apenas 1 regra...",
+                "3. O dia em que mudei minha vida financeira aplicando esse método simples...",
+                "4. Mais de 500 pessoas já validaram esse processo. Veja o que elas dizem...",
+                "5. Este foi o exato post que me gerou mais de 10 mil seguidores em 48 horas..."
+            ],
+            provocacao: [
+                "1. Desculpe a sinceridade, mas seu conteúdo de [Nicho] é muito chato...",
+                "2. Se você acha que vai vencer apenas postando todo dia, você está enganado...",
+                "3. Seus seguidores não compram de você por este motivo óbvio...",
+                "4. Pare de seguir conselhos de gurus que nunca venderam 1 real na internet...",
+                "5. Você realmente acha que isso funciona? Deixe-me te mostrar a realidade..."
+            ]
+        };
+
+        function carregarHooksEstaticos() {
+            const cat = document.getElementById('hook-cat').value;
+            const lista = hooksDatabase[cat];
+            let htmlResult = `🎯 LISTA DE HOOKS VALIDADOS (CATEGORIA: ${cat.toUpperCase()})\n\n`;
+            lista.forEach(hook => {
+                htmlResult += `${hook}\n\n`;
+            });
+            document.getElementById('output-hooks-lista').innerText = htmlResult;
+            speak("Exibindo ganchos de alta conversão para a categoria selecionada.");
+        }
+
+        // Módulo 3: Gerar Estratégia de Conteúdo
+        function gerarEstrategia() {
+            const nicho = document.getElementById('est-nicho').value || "Seu Nicho";
+            const estrategiaText = `🗺️ PLANO DE FUNIL ORGÂNICO PARA: ${nicho.toUpperCase()}
+
+📈 PILAR VIRAL (40%): Atrair público frio.
+- Conteúdos de identificação rápida, mitos comuns do mercado e listas rápidas de ferramentas.
+- KPI de Sucesso: Visualizações e Compartilhamentos.
+
+💎 PILAR AUTORIDADE (25%): Nutrir o lead com valor.
+- Tutoriais passo a passo mostrando os bastidores do seu processo operacional.
+- KPI de Sucesso: Salvamentos e Tempo de Retenção.
+
+🤝 PILAR CONEXÃO (20%): Gerar comunidade e identificação.
+- Histórias de superação, falhas cometidas no início e quebra de expectativas de mercado.
+- KPI de Sucesso: Comentários espontâneos e Directs.
+
+💸 PILAR VENDA (10%): Converter a audiência em cliente.
+- Oferta focada na dor do lead, com transição suave da lição para o produto comercializado.
+- KPI de Sucesso: Cliques no link da bio e mensagens de compra.
+
+⭐ PROVA SOCIAL (5%): Quebrar objeções finais de compra.
+- Prints de resultados reais, depoimentos em áudio e antes/depois do uso do produto.
+- KPI de Sucesso: Taxa de fechamento/conversão.`;
+
+            document.getElementById('output-estrategia').innerText = estrategiaText;
+            speak("Estratégia de funil de conteúdo gerada e balanceada.");
+        }
+
+        // Módulo 4: Gerar Calendário Editorial
+        function gerarCalendario() {
+            const tema = document.getElementById('cal-tema').value || "Tema Geral";
+            const calendarioText = `📅 CALENDÁRIO EDITORIAL - TEMA: ${tema.toUpperCase()}
+
+SEMANA 1 — AQUECIMENTO (Foco em conscientização de problema)
+• Seg: [Viral] O que ninguém te conta sobre ${tema}.
+• Qua: [Autoridade] O checklist exato que eu uso para organizar minha rotina.
+• Sex: [Conexão] Como eu quase desisti antes de acertar o método.
+
+SEMANA 2 — AUTORIDADE E ENGAJAMENTO (Foco em gerar valor massivo)
+• Seg: [Viral] 3 ferramentas secretas que resolvem o seu problema.
+• Qua: [Autoridade] Estudo de caso detalhado de sucesso passo a passo.
+• Sex: [Conexão] O pior conselho que eu já recebi na minha área.
+
+SEMANA 3 — OFERTA E LANÇAMENTO (Foco em conversão direta)
+• Seg: [Prova Social] O resultado que meu cliente teve em menos de 10 dias.
+• Qua: [Venda] Como ter acesso ao método completo passo a passo.
+• Sex: [Venda] As vagas estão acabando e o bônus expira hoje.
+
+SEMANA 4 — FECHAMENTO E RETENÇÃO (Foco em escassez e recorrência)
+• Seg: [Conexão] Respondendo as maiores dúvidas que recebi no Direct.
+• Qua: [Venda] Última chamada para entrar no grupo fechado.
+• Sex: [Autoridade] O que esperar do mercado de agora em diante.`;
+
+            document.getElementById('output-calendario').innerText = calendarioText;
+            speak("Calendário estratégico de 4 semanas estruturado com sucesso.");
+        }
+
+        // Módulo 5: Otimizar Perfil
+        function otimizarPerfil() {
+            const bioAtual = document.getElementById('perf-atual').value || "Bio Geral";
+            const perfilText = `👤 ANÁLISE E OTIMIZAÇÃO DE PERFIL COM IA
+
+✨ SUGESTÃO DE NOME DE USUÁRIO E POSICIONAMENTO:
+- Nome: Seu Nome | Especialidade (Ex: João | Reels de Impacto)
+
+📝 BIO ESTRUTURADA PARA CONVERSÃO (Fórmula Dor + Promessa + CTA):
+⚡ [PROVOCAÇÃO/DOR]: "Cansado de postar reels e não vender nada?"
+🎯 [PROMESSA DE VALOR]: "Te ajudo a estruturar roteiros que convertem seguidores em compradores todos os dias."
+👇 [CTA DIRETA]: "Toque abaixo para o plano estratégico gratuito 🚀"
+🔗 [LINK]: linktr.ee/seuusuario
+
+📸 IDENTIDADE VISUAL & ESTILO:
+- Paleta de cores recomendada: Preto fosco de fundo com detalhes em roxo violeta ou azul cobalto (geram sensação de tecnologia e autoridade).
+- Tipografia dos Reels: Montserrat Bold ou Archivo Black para garantir leitura em 1.5 segundos.
+
+📂 DESTAQUES ESTRUTURADOS (Os 4 essenciais):
+1. 'Comece Aqui' (Quem é você e sua promessa principal)
+2. 'Método' (Como funciona seu produto/serviço por dentro)
+3. 'Resultados' (Prints de conquistas e depoimentos de clientes)
+4. 'Dicas' (Mini-tutoriais rápidos para reter atenção)
+
+🎥 ESTRATÉGIA DE STORIES DIÁRIA:
+- Manhã: Enquete com dor comum do público para aumentar engajamento inicial.
+- Tarde: Bastidor real + Solução prática para a dor votada.
+- Noite: CTA para o Direct direcionando para compra ou mentoria.`;
+
+            document.getElementById('output-perfil').innerText = perfilText;
+            speak("Perfil analisado e estratégias de conversão de bio geradas.");
+        }
+
+        // Inicializar hooks estáticos
+        window.onload = () => {
+            carregarHooksEstaticos();
+        };
+    </script>
+</body>
+</html>
